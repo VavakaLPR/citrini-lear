@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Intelligence Platform · Citrini × Polymath</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #08080f;
+    --bg2: #0d0d18;
+    --bg3: #13131f;
+    --border: #1e1e30;
+    --border2: #2a2a40;
+    --text: #e2e0d8;
+    --muted: #6a6a88;
+    --faint: #3a3a58;
+    --gold: #f5c842;
+    --green: #3dd68c;
+    --red: #f26c6c;
+    --purple: #a78bfa;
+    --orange: #fb923c;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* noise grain */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 150px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(8,8,15,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-logo {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 17px;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .header-sep { width: 1px; height: 20px; background: var(--border2); }
+  .header-sub {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .live-dot {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10px; color: var(--muted); letter-spacing: 2px;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.85)} }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 0 22px;
+    height: 48px;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+    border: none; background: transparent;
+    border-bottom: 2px solid transparent;
+    color: var(--muted); cursor: pointer;
+    transition: all .2s; white-space: nowrap; flex-shrink: 0;
+    gap: 2px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--text);
+    border-bottom-color: var(--gold);
+    background: var(--bg2);
+  }
+  .tab-title { font-size: 13px; font-weight: 500; }
+  .tab-sub { font-size: 9px; letter-spacing: 1.5px; color: inherit; opacity: .7; text-transform: uppercase; }
+  .tab.active .tab-sub { color: var(--gold); opacity: 1; }
+
+  /* ── CONTENT ── */
+  .content { padding: 28px; max-width: 1160px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  .section-label {
+    font-size: 10px; letter-spacing: 3px; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700; font-style: italic;
+    color: var(--text); margin-bottom: 6px;
+  }
+  .section-desc { font-size: 13px; color: var(--muted); max-width: 620px; line-height: 1.7; margin-bottom: 24px; }
+
+  /* ── THEME CARDS ── */
+  .themes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 14px;
+  }
+  .theme-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all .25s;
+  }
+  .theme-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+  .theme-card.open { border-color: rgba(245,200,66,.35); background: var(--bg3); box-shadow: 0 8px 30px rgba(245,200,66,.06); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .card-icon-name { display: flex; align-items: center; gap: 10px; }
+  .card-icon { font-size: 22px; }
+  .card-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-meta { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: .5px; }
+
+  .card-right { text-align: right; }
+  .stage-badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 4px;
+    display: inline-block; margin-bottom: 4px;
+  }
+  .card-conviction { font-size: 20px; font-weight: 700; }
+
+  .conv-bar { height: 2px; background: var(--border); border-radius: 2px; margin-bottom: 10px; overflow: hidden; }
+  .conv-fill { height: 100%; border-radius: 2px; transition: width .6s; }
+
+  .card-desc { font-size: 12px; color: #8a8aa8; line-height: 1.65; margin-bottom: 10px; }
+
+  .card-detail { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 2px; display: none; }
+  .theme-card.open .card-detail { display: block; animation: fadeIn .25s ease; }
+
+  .detail-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .detail-col-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; padding: 2px 7px; border-radius: 4px;
+  }
+
+  .signals-list { margin-bottom: 12px; }
+  .signal-item {
+    font-size: 11px; color: var(--muted); padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 8px;
+  }
+  .signal-bullet { color: var(--purple); flex-shrink: 0; }
+
+  .polymath-box {
+    background: rgba(61,214,140,.04);
+    border: 1px solid rgba(61,214,140,.15);
+    border-radius: 7px; padding: 10px 12px;
+  }
+  .polymath-box-label { font-size: 9px; color: var(--green); letter-spacing: 2px; margin-bottom: 4px; }
+  .polymath-box-text { font-size: 11px; color: var(--muted); line-height: 1.55; }
+
+  /* ── FRAMEWORK ── */
+  .stages-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 32px; }
+  .stage-card {
+    background: var(--bg2);
+    border-radius: 0 0 10px 10px;
+    padding: 18px;
+    border-top: 3px solid;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .stage-num { font-family: 'Playfair Display', serif; font-size: 36px; font-weight: 900; opacity: .3; line-height: 1; margin-bottom: 4px; }
+  .stage-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .stage-desc { font-size: 11px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+  .stage-action { font-size: 10px; padding: 6px 10px; border-radius: 5px; line-height: 1.4; }
+
+  .principles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .principles-box {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 22px;
+  }
+  .principles-box-label { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 16px; }
+  .principle-item { border-bottom: 1px solid var(--border); padding-bottom: 11px; margin-bottom: 11px; }
+  .principle-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .principle-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .principle-desc { font-size: 11px; color: var(--muted); line-height: 1.55; }
+
+  .process-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+  .process-card {
+    padding: 16px; border-radius: 8px; border: 1px solid;
+  }
+  .process-num { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 900; opacity: .25; line-height: 1; margin-bottom: 4px; }
+  .process-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .process-desc { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  /* ── SCREENER ── */
+  .screener-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  .ticker-input {
+    width: 100%; padding: 11px 14px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 7px; color: var(--text); font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    outline: none; margin-bottom: 14px; transition: border-color .2s;
+  }
+  .ticker-input:focus { border-color: var(--gold); }
+  .ticker-input::placeholder { color: var(--faint); }
+
+  .checklist-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .check-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item:hover { background: rgba(255,255,255,.02); }
+  .check-item.checked { background: rgba(61,214,140,.03); }
+
+  .checkbox {
+    width: 17px; height: 17px; border-radius: 4px; flex-shrink: 0;
+    border: 2px solid var(--faint);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .check-item.checked .checkbox { background: var(--green); border-color: var(--green); }
+  .checkmark { font-size: 10px; color: #000; display: none; }
+  .check-item.checked .checkmark { display: block; }
+
+  .check-label { flex: 1; font-size: 12px; color: var(--muted); }
+  .check-item.checked .check-label { color: var(--text); }
+
+  .weight-dots { display: flex; gap: 2px; }
+  .wdot { width: 5px; height: 5px; border-radius: 1px; background: var(--border2); }
+  .wdot.on { background: var(--gold); }
+
+  .calc-btn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    border: none; border-radius: 8px;
+    color: #000; font-weight: 700; font-size: 13px;
+    cursor: pointer; letter-spacing: 1px; margin-top: 14px;
+    transition: opacity .2s;
+  }
+  .calc-btn:hover { opacity: .9; }
+
+  .score-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 22px; margin-bottom: 14px; }
+  .score-placeholder { text-align: center; padding: 28px 0; }
+  .score-placeholder-icon { font-size: 32px; margin-bottom: 10px; }
+  .score-placeholder-text { font-size: 12px; color: var(--muted); }
+  .score-result { text-align: center; }
+  .score-number { font-family: 'Playfair Display', serif; font-size: 72px; font-weight: 900; line-height: 1; }
+  .score-label { font-size: 12px; margin-top: 6px; }
+  .score-ticker { font-family: 'JetBrains Mono', monospace; font-size: 15px; color: var(--gold); margin-top: 6px; }
+  .score-bar { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 16px 0; }
+  .score-fill { height: 100%; border-radius: 4px; transition: width .7s ease; }
+  .score-text { font-size: 12px; color: var(--muted); line-height: 1.65; text-align: left; }
+  .reset-btn {
+    margin-top: 14px; padding: 7px 14px;
+    background: transparent; border: 1px solid var(--border2);
+    border-radius: 6px; color: var(--muted); font-size: 11px; cursor: pointer;
+    transition: border-color .2s;
+  }
+  .reset-btn:hover { border-color: var(--text); color: var(--text); }
+
+  .earnings-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .earnings-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+  .earnings-item {
+    font-size: 11px; color: var(--muted); padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 7px;
+  }
+  .earnings-item:last-child { border-bottom: none; }
+  .earnings-bullet { color: var(--green); flex-shrink: 0; }
+
+  /* ── GENERATOR ── */
+  .gen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .questions-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 22px; }
+  .q-item { margin-bottom: 18px; }
+  .q-label {
+    font-size: 10px; color: var(--gold); letter-spacing: 1px;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 7px;
+  }
+  .q-num {
+    width: 17px; height: 17px; border-radius: 50%;
+    background: rgba(245,200,66,.12); border: 1px solid rgba(245,200,66,.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; flex-shrink: 0;
+  }
+  .q-textarea {
+    width: 100%; padding: 9px 11px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 6px; color: var(--text); font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    outline: none; resize: vertical; line-height: 1.5;
+    transition: border-color .2s; min-height: 52px;
+  }
+  .q-textarea:focus { border-color: var(--gold); }
+  .q-textarea::placeholder { color: var(--faint); }
+
+  .gen-btn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    border: none; border-radius: 8px;
+    color: #000; font-weight: 700; font-size: 13px;
+    cursor: pointer; letter-spacing: 1px; margin-top: 4px;
+    transition: opacity .2s;
+  }
+  .gen-btn:hover { opacity: .9; }
+
+  .thesis-empty {
+    background: var(--bg2); border: 1px dashed var(--border2);
+    border-radius: 10px; padding: 48px 24px; text-align: center;
+  }
+  .thesis-empty-icon { font-size: 36px; margin-bottom: 12px; }
+  .thesis-empty-text { font-size: 13px; color: var(--muted); }
+
+  .thesis-box {
+    background: var(--bg2);
+    border: 1px solid rgba(245,200,66,.3);
+    border-radius: 10px; padding: 22px;
+    box-shadow: 0 0 28px rgba(245,200,66,.04);
+    display: none;
+  }
+  .thesis-box.visible { display: block; animation: fadeIn .3s ease; }
+  .thesis-header-label { font-size: 10px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 14px; }
+  .thesis-theme { font-family: 'Playfair Display', serif; font-size: 19px; font-style: italic; color: var(--text); margin-bottom: 18px; line-height: 1.4; }
+  .thesis-row {
+    margin-bottom: 11px; padding: 11px 13px;
+    border-radius: 0 6px 6px 0; border-left: 3px solid;
+  }
+  .thesis-row-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+  .thesis-row-value { font-size: 12px; color: #c0c0d8; line-height: 1.55; }
+  .thesis-next {
+    margin-top: 16px; padding: 13px; background: var(--bg3);
+    border-radius: 7px;
+  }
+  .thesis-next-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-bottom: 7px; }
+  .thesis-next-item { font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+  .ideas-box { margin-top: 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .ideas-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+  .idea-item {
+    padding: 9px 11px; margin-bottom: 7px; border-radius: 6px; border: 1px solid;
+    cursor: default;
+  }
+  .idea-name { font-size: 12px; color: var(--text); margin-bottom: 2px; }
+  .idea-desc { font-size: 10px; color: var(--muted); }
+
+  /* responsive */
+  @media (max-width: 768px) {
+    .content { padding: 18px; }
+    .stages-grid, .process-grid { grid-template-columns: 1fr 1fr; }
+    .screener-grid, .gen-grid, .principles-grid { grid-template-columns: 1fr; }
+    .themes-grid { grid-template-columns: 1fr; }
+    .detail-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    .stages-grid, .process-grid { grid-template-columns: 1fr; }
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-logo">Research Intelligence</div>
+    <div class="header-sep"></div>
+    <div class="header-sub">Citrini × Polymath</div>
+  </div>
+  <div class="live-dot">
+    <div class="dot"></div>
+    LIVE
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs">
+  <button class="tab active" onclick="switchTab('themes', this)">
+    <span class="tab-title">🗺 Карта тем</span>
+    <span class="tab-sub">Citrini Framework</span>
+  </button>
+  <button class="tab" onclick="switchTab('framework', this)">
+    <span class="tab-title">⚙️ Методология</span>
+    <span class="tab-sub">Как думать</span>
+  </button>
+  <button class="tab" onclick="switchTab('screener', this)">
+    <span class="tab-title">🔍 Inflection Screener</span>
+    <span class="tab-sub">Polymath Method</span>
+  </button>
+  <button class="tab" onclick="switchTab('generator', this)">
+    <span class="tab-title">💡 Генератор тезиса</span>
+    <span class="tab-sub">Построй идею</span>
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════════════ -->
+<!--  TAB 1: THEMES                             -->
+<!-- ══════════════════════════════════════════ -->
+<div class="content">
+<div id="panel-themes" class="panel active">
+  <div class="section-label">Активные мегатренды</div>
+  <div class="section-title">Карта идей</div>
+  <p class="section-desc">Каждая тема — структурный сдвиг. Цель: войти до архетипа, найти второй порядок. Нажми на карточку чтобы раскрыть.</p>
+
+  <div class="themes-grid" id="themes-grid"></div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!--  TAB 2: FRAMEWORK                          -->
+<!-- ══════════════════════════════════════════ -->
+<div id="panel-framework" class="panel">
+  <div class="section-label">Ментальные модели</div>
+  <div class="section-title">Архитектура мегатренда</div>
+  <p class="section-desc">Синтез философии Citrini Research и Polymath Investor в единый операционный фреймворк.</p>
+
+  <!-- 4 stages -->
+  <div class="section-label" style="margin-bottom:12px">Citrini: 4 фазы распространения темы</div>
+  <div class="stages-grid">
+    <div class="stage-card" style="border-top-color:#3dd68c">
+      <div class="stage-num" style="color:#3dd68c">01</div>
+      <div class="stage-title">Архетип появляется</div>
+      <div class="stage-desc">Иконическая акция раскрывает тему рынку. Нужно быть внутри до этого момента.</div>
+      <div class="stage-action" style="background:rgba(61,214,140,.08);color:#3dd68c;border:1px solid rgba(61,214,140,.2)">Long архетип + строить basket</div>
+    </div>
+    <div class="stage-card" style="border-top-color:#f5c842">
+      <div class="stage-num" style="color:#f5c842">02</div>
+      <div class="stage-title">Второй порядок</div>
+      <div class="stage-desc">Главная возможность. "Shitcos" с огромным операционным рычагом. Ранние эффекты не заложены в цену.</div>
+      <div class="stage-action" style="background:rgba(245,200,66,.08);color:#f5c842;border:1px solid rgba(245,200,66,.2)">Long leveraged plays + Short пострадавших</div>
+    </div>
+    <div class="stage-card" style="border-top-color:#fb923c">
+      <div class="stage-num" style="color:#fb923c">03</div>
+      <div class="stage-title">Иррациональный энтузиазм</div>
+      <div class="stage-desc">FOMO входит. Косвенные истории взлетают. Время продавать в силу и шортить слабых.</div>
+      <div class="stage-action" style="background:rgba(251,146,60,.08);color:#fb923c;border:1px solid rgba(251,146,60,.2)">Sell into demand + Aggressive shorts</div>
+    </div>
+    <div class="stage-card" style="border-top-color:#f26c6c">
+      <div class="stage-num" style="color:#f26c6c">04</div>
+      <div class="stage-title">Разочарование</div>
+      <div class="stage-desc">Нарратив ломается. Временное или постоянное? Терпеливые находят входы.</div>
+      <div class="stage-action" style="background:rgba(242,108,108,.08);color:#f26c6c;border:1px solid rgba(242,108,108,.2)">Переоценить тезис или терпеть</div>
+    </div>
+  </div>
+
+  <!-- Principles -->
+  <div class="principles-grid">
+    <div class="principles-box">
+      <div class="principles-box-label" style="color:#f5c842">Citrini: Ключевые принципы</div>
+      <div class="principle-item"><div class="principle-title">Диверсия по бумагам, концентрация по темам</div><div class="principle-desc">Не 250 случайных акций — 15% в AI Phase 2, 10% в EU Fiscal и т.д.</div></div>
+      <div class="principle-item"><div class="principle-title">Войти до нарратива</div><div class="principle-desc">Самые большие деньги делаются до того, как Bloomberg написал заголовок.</div></div>
+      <div class="principle-item"><div class="principle-title">Когда нашёл хорошее — не трогай</div><div class="principle-desc">Каждое лишнее решение — шанс ошибиться. "A wizard arrives precisely when he means to."</div></div>
+      <div class="principle-item"><div class="principle-title">Хеджируй когда можешь, не когда вынужден</div><div class="principle-desc">Hedge = drag на перформанс, но покупает optionality в нужный момент.</div></div>
+      <div class="principle-item"><div class="principle-title">Бояться правоты больше неправоты</div><div class="principle-desc">Неправота даёт шанс исправиться. Правота — один путь и миллион способов облажаться.</div></div>
+      <div class="principle-item" style="border-bottom:none;margin-bottom:0;padding-bottom:0"><div class="principle-title">Нарратив важнее реальности</div><div class="principle-desc">Нас не интересует что на самом деле — нас интересует что думает рынок.</div></div>
+    </div>
+    <div class="principles-box">
+      <div class="principles-box-label" style="color:#3dd68c">Polymath: Ключевые принципы</div>
+      <div class="principle-item"><div class="principle-title">Зайти до квартального подтверждения</div><div class="principle-desc">Когда финотчёт покажет inflection — ты уже опоздал на 30–50%.</div></div>
+      <div class="principle-item"><div class="principle-title">Скорость диффузии ускорилась</div><div class="principle-desc">Окно для инвестора сузилось, но размер выигрыша вырос. Cursor: $100M ARR за 12 мес.</div></div>
+      <div class="principle-item"><div class="principle-title">100% repeat order rate — экстраординарный сигнал</div><div class="principle-desc">Если все кто попробовал вернулись — это меняет тезис полностью.</div></div>
+      <div class="principle-item"><div class="principle-title">Спекулятивная → доказанная история</div><div class="principle-desc">Самый сладкий момент: proof of concept стал proof of scale, но рынок не заметил.</div></div>
+      <div class="principle-item"><div class="principle-title">Верхний предел = когнитивная ёмкость</div><div class="principle-desc">10–15 компаний — столько, сколько ты реально можешь знать досконально.</div></div>
+      <div class="principle-item" style="border-bottom:none;margin-bottom:0;padding-bottom:0"><div class="principle-title">Founder-led > профессиональный менеджмент</div><div class="principle-desc">Прерывание compounding стоит дороже, чем большинство инвесторов думает.</div></div>
+    </div>
+  </div>
+
+  <!-- Combined process -->
+  <div class="section-label" style="margin-bottom:12px">Комбинированный процесс поиска идей</div>
+  <div class="process-grid">
+    <div class="process-card" style="background:rgba(167,139,250,.04);border-color:rgba(167,139,250,.2)">
+      <div class="process-num" style="color:#a78bfa">01</div>
+      <div class="process-title" style="color:#a78bfa">Макро-сканер</div>
+      <div class="process-desc">Citrini: Какой структурный сдвиг начинается? 4 источника: технология, регуляция, фискал, геополитика.</div>
+    </div>
+    <div class="process-card" style="background:rgba(245,200,66,.04);border-color:rgba(245,200,66,.2)">
+      <div class="process-num" style="color:#f5c842">02</div>
+      <div class="process-title" style="color:#f5c842">Тема → Basket</div>
+      <div class="process-desc">Citrini: Кто архетип? Кто второй порядок? Кого шортить? Строим basket, добавляем в портфель.</div>
+    </div>
+    <div class="process-card" style="background:rgba(61,214,140,.04);border-color:rgba(61,214,140,.2)">
+      <div class="process-num" style="color:#3dd68c">03</div>
+      <div class="process-title" style="color:#3dd68c">Inflection Screen</div>
+      <div class="process-desc">Polymath: Внутри темы — какая small-cap находится прямо на точке перелома до квартального отчёта?</div>
+    </div>
+    <div class="process-card" style="background:rgba(251,146,60,.04);border-color:rgba(251,146,60,.2)">
+      <div class="process-num" style="color:#fb923c">04</div>
+      <div class="process-title" style="color:#fb923c">Conviction + Size</div>
+      <div class="process-desc">Оба: Сколько сигналов? Насколько рынок слеп? Размер позиции = функция от conviction и asymmetry.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!--  TAB 3: SCREENER                           -->
+<!-- ══════════════════════════════════════════ -->
+<div id="panel-screener" class="panel">
+  <div class="section-label">Polymath Inflection Point Screener</div>
+  <div class="section-title">Оценка компании</div>
+  <p class="section-desc">Отмечай сигналы для конкретной компании. Чем выше Score — тем ближе она к точке перелома.</p>
+
+  <div class="screener-grid">
+    <div>
+      <input class="ticker-input" id="ticker-input" type="text" placeholder="Тикер или название компании..." oninput="this.value=this.value.toUpperCase()">
+      <div class="checklist-box" id="checklist-box"></div>
+      <button class="calc-btn" onclick="calcScore()">РАССЧИТАТЬ SCORE</button>
+    </div>
+    <div>
+      <div class="score-box">
+        <div class="score-placeholder" id="score-placeholder">
+          <div class="score-placeholder-icon">📊</div>
+          <div class="score-placeholder-text">Отметь сигналы и нажми Calculate</div>
+        </div>
+        <div class="score-result" id="score-result" style="display:none">
+          <div class="score-number" id="score-number"></div>
+          <div class="score-label" id="score-label"></div>
+          <div class="score-ticker" id="score-ticker"></div>
+          <div class="score-bar"><div class="score-fill" id="score-fill"></div></div>
+          <div class="score-text" id="score-text"></div>
+          <button class="reset-btn" onclick="resetScore()">Сбросить</button>
+        </div>
+      </div>
+
+      <div class="earnings-box">
+        <div class="earnings-label">Что искать в earnings call</div>
+        <div class="earnings-item"><span class="earnings-bullet">›</span>Упоминание новых крупных клиентов впервые</div>
+        <div class="earnings-item"><span class="earnings-bullet">›</span>Pipeline описывается как "самый сильный за историю"</div>
+        <div class="earnings-item"><span class="earnings-bullet">›</span>Менеджмент впервые даёт конкретный revenue guidance</div>
+        <div class="earnings-item"><span class="earnings-bullet">›</span>Неожиданно крупный партнёр / дистрибьютор</div>
+        <div class="earnings-item"><span class="earnings-bullet">›</span>Gross margin expansion при масштабировании</div>
+        <div class="earnings-item"><span class="earnings-bullet">›</span>100% повторных заказов от enterprise клиентов</div>
+        <div class="earnings-item"><span class="earnings-bullet">›</span>NRR ускоряется при росте cohort</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!--  TAB 4: GENERATOR                          -->
+<!-- ══════════════════════════════════════════ -->
+<div id="panel-generator" class="panel">
+  <div class="section-label">Тезис-генератор</div>
+  <div class="section-title">Построй инвест-идею</div>
+  <p class="section-desc">Ответь на вопросы Citrini — получи структуру инвестиционного тезиса.</p>
+
+  <div class="gen-grid">
+    <div class="questions-box">
+      <div class="q-item">
+        <div class="q-label"><span class="q-num">1</span>Что структурно изменилось за последние 12–24 месяца?</div>
+        <textarea class="q-textarea" id="q0" placeholder="Опиши структурный сдвиг..."></textarea>
+      </div>
+      <div class="q-item">
+        <div class="q-label"><span class="q-num">2</span>Кто архетипический бенефициар этого сдвига?</div>
+        <textarea class="q-textarea" id="q1" placeholder="Иконическая акция или сектор..."></textarea>
+      </div>
+      <div class="q-item">
+        <div class="q-label"><span class="q-num">3</span>Что ещё НЕ заложено в цены из вторичных эффектов?</div>
+        <textarea class="q-textarea" id="q2" placeholder="Второй порядок — главная ставка..."></textarea>
+      </div>
+      <div class="q-item">
+        <div class="q-label"><span class="q-num">4</span>Кто пострадает — и видит ли это рынок?</div>
+        <textarea class="q-textarea" id="q3" placeholder="Потенциальные шорты..."></textarea>
+      </div>
+      <div class="q-item">
+        <div class="q-label"><span class="q-num">5</span>Какой катализатор сделает это consensus?</div>
+        <textarea class="q-textarea" id="q4" placeholder="Событие которое откроет рынку глаза..."></textarea>
+      </div>
+      <div class="q-item">
+        <div class="q-label"><span class="q-num">6</span>Есть ли политический/фискальный tailwind?</div>
+        <textarea class="q-textarea" id="q5" placeholder="Регуляция, госрасходы, субсидии..."></textarea>
+      </div>
+      <div class="q-item">
+        <div class="q-label"><span class="q-num">7</span>Что нужно для этой темы физически?</div>
+        <textarea class="q-textarea" id="q6" placeholder="Энергия, вода, металлы, компоненты..."></textarea>
+      </div>
+      <button class="gen-btn" onclick="generateThesis()">СГЕНЕРИРОВАТЬ ТЕЗИС</button>
+    </div>
+
+    <div>
+      <div class="thesis-empty" id="thesis-empty">
+        <div class="thesis-empty-icon">📋</div>
+        <div class="thesis-empty-text">Ответь на вопросы слева<br>и нажми кнопку</div>
+      </div>
+      <div class="thesis-box" id="thesis-box">
+        <div class="thesis-header-label">Инвестиционный тезис</div>
+        <div class="thesis-theme" id="thesis-theme"></div>
+        <div id="thesis-rows"></div>
+        <div class="thesis-next">
+          <div class="thesis-next-label">СЛЕДУЮЩИЙ ШАГ</div>
+          <div class="thesis-next-item">
+            1. Запусти Inflection Screener для конкретных имён в этой теме<br>
+            2. Найди 2–3 small-cap с максимальным операционным рычагом<br>
+            3. Проверь: рынок уже знает об этом или ещё нет?<br>
+            4. Построй basket: архетип + leveraged plays + шорты
+          </div>
+        </div>
+      </div>
+
+      <div class="ideas-box">
+        <div class="ideas-label">Быстрые идеи для изучения (2025–2026)</div>
+        <div class="idea-item" style="background:rgba(167,139,250,.05);border-color:rgba(167,139,250,.2)">
+          <div class="idea-name">🇪🇺 Европейский ОПК</div>
+          <div class="idea-desc">Германия + NATO расходы → Rheinmetall, Hensoldt, KNDS</div>
+        </div>
+        <div class="idea-item" style="background:rgba(61,214,140,.05);border-color:rgba(61,214,140,.2)">
+          <div class="idea-name">💧 Водная инфраструктура</div>
+          <div class="idea-desc">Дефицит воды + AI cooling demand → TTEK, XYL, AWK</div>
+        </div>
+        <div class="idea-item" style="background:rgba(245,200,66,.05);border-color:rgba(245,200,66,.2)">
+          <div class="idea-name">🔋 Power Grid для AI</div>
+          <div class="idea-desc">Трансформаторы, конденсаторы → ETN, GEV, AMSC</div>
+        </div>
+        <div class="idea-item" style="background:rgba(251,146,60,.05);border-color:rgba(251,146,60,.2)">
+          <div class="idea-name">🦾 Robotics enablers</div>
+          <div class="idea-desc">Actuators, force sensors → Harmonic Drive, Nabtesco</div>
+        </div>
+        <div class="idea-item" style="background:rgba(242,108,108,.05);border-color:rgba(242,108,108,.2)">
+          <div class="idea-name">🏗️ Ukraine reconstruction</div>
+          <div class="idea-desc">Нормализация + $524B потребность → строительство, цемент</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /content -->
+
+<script>
+// ── DATA ──────────────────────────────────────
+const THEMES = [
+  {
+    id:'ai2', name:'AI Phase 2', icon:'⚡', stage:2, stageLabel:'Второй порядок',
+    conviction:92, source:'Citrini', horizon:'18–36 мес',
+    stageColor:'#f5c842',
+    desc:'Переход от инфраструктуры (чипы, датацентры) к приложениям и агентам. Монетизация AI начинает отражаться в реальных доходах.',
+    archetype:['NVDA','MSFT','GOOG'],
+    secondOrder:['CRDO','VRT','CEG','FORM'],
+    shorts:['CHGG','WW','Legacy SaaS'],
+    signals:['Enterprises начинают показывать ROI от AI','Agentic AI превращает SaaS в commodity','Cursor: $100M ARR за 12 мес — рекорд','Новые модели: меньше GPU, лучше результат'],
+    inflection:'Переход с infrastructure play на application layer',
+    polymathAngle:'Искать small-cap SaaS с AI-native архитектурой до переоценки'
+  },
+  {
+    id:'atoms', name:'Atoms vs Bits', icon:'⚛️', stage:1, stageLabel:'Ранняя фаза',
+    conviction:85, source:'Citrini', horizon:'24–48 мес',
+    stageColor:'#3dd68c',
+    desc:'Возврат к физическому миру после декады доминирования цифровых активов. Реиндустриализация, reshoring, физическая инфраструктура.',
+    archetype:['ETN','GEV','VMC'],
+    secondOrder:['TTEK','AWK','XYL','PRIM'],
+    shorts:['Digital intermediaries','Legacy B2B SaaS'],
+    signals:['US reshoring capex на рекорде','IRA + CHIPS Act деньги потекли','AI требует физической энергетики','Водный дефицит системный'],
+    inflection:'Capex cycle в физическую инфраструктуру только в начале',
+    polymathAngle:'Small-cap промышленные компании с backlogs на 3–5 лет'
+  },
+  {
+    id:'eufiscal', name:'EU Fiscal Primacy', icon:'🇪🇺', stage:1, stageLabel:'Ранняя фаза',
+    conviction:78, source:'Citrini', horizon:'24–60 мес',
+    stageColor:'#3dd68c',
+    desc:'Европа запускает масштабный фискальный стимул — оборона, инфраструктура, энергетическая независимость. Структурный сдвиг после 15 лет жёсткой экономии.',
+    archetype:['RHM.DE','LDO.MI','SAAB B'],
+    secondOrder:['Hensoldt','Leonardo','Diehl'],
+    shorts:['USD vs EUR tail risk'],
+    signals:['Германия отменила debt brake','NATO страны поднимают расходы до 3%+ ВВП','Украинская реконструкция $524B','Европейские облигации обороны'],
+    inflection:'От обещаний к реальным контрактам 2025–2026',
+    polymathAngle:'Малые европейские оборонные субподрядчики ещё не открыты рынком'
+  },
+  {
+    id:'robots', name:'Humanoid Robots', icon:'🤖', stage:1, stageLabel:'Спекулятивная',
+    conviction:65, source:'Citrini', horizon:'36–72 мес',
+    stageColor:'#3dd68c',
+    desc:'Физическое воплощение AI. Tesla Optimus, Figure, Boston Dynamics. Замена человека в физическом труде — $multi-trillion рынок.',
+    archetype:['TSLA','NVDA'],
+    secondOrder:['Actuator makers','Force sensor cos','Industrial integrators'],
+    shorts:['Staffing agencies','Industrial temp labor'],
+    signals:['Tesla Optimus в реальном производстве 2025','Падение стоимости actuators в 10x за 3 года','NVIDIA Cosmos для robot simulation','Figure 02 демонстрации'],
+    inflection:'Первые commercial deployments в масштабе',
+    polymathAngle:'Actuators, force sensors — дешевеют и улучшаются'
+  },
+  {
+    id:'glp1', name:'GLP-1 Next Wave', icon:'💊', stage:3, stageLabel:'Второй порядок',
+    conviction:80, source:'Citrini', horizon:'12–24 мес',
+    stageColor:'#fb923c',
+    desc:'Первая волна (LLY, NVO) реализована. Теперь второй и третий порядок: мир где 30% населения принимает GLP-1. Медицина, продукты, транспорт, недвижимость.',
+    archetype:['LLY','NVO'],
+    secondOrder:['Autoinjector makers','Sarcopenia treatment','Ortho surgery'],
+    shorts:['Unhealthy food cos','Dialysis centers','Bariatric surgery'],
+    signals:['Ретатрутид: 25%+ потеря веса','Сердечно-сосудистые данные превышают ожидания','Supply constraint снимается','Страховые компании начинают покрывать'],
+    inflection:'Второй класс препаратов с ещё лучшим профилем',
+    polymathAngle:'Компании реабилитации мышц — новая проблема от GLP-1'
+  },
+  {
+    id:'haves', name:'Haves vs Have Nots', icon:'⚖️', stage:2, stageLabel:'Нарратив формируется',
+    conviction:72, source:'Citrini', horizon:'12–36 мес',
+    stageColor:'#f5c842',
+    desc:'AI создаёт острое расслоение: компании с AI-преимуществом улетают, остальные деградируют. Касается стран, секторов, отдельных бизнесов.',
+    archetype:['Hyper-scalers','AI-native cos'],
+    secondOrder:['Productivity software winners','Low-cost AI deployers'],
+    shorts:['High white-collar cost base','Intermediaries'],
+    signals:['Fortune 500 начинают AI-driven layoffs','AI-adopters +40% vs стагнация остальных','SaaS renewal rates падают у legacy','White-collar unemployment растёт'],
+    inflection:'Первые отчёты с явным AI productivity delta',
+    polymathAngle:'Long AI productivity winners / Short AI-disrupted intermediaries'
+  }
+];
+
+const SIGNALS = [
+  { label:'Repeat customer orders 100%', weight:5 },
+  { label:'Revenue ускоряется 2+ квартала подряд', weight:5 },
+  { label:'Insider buying без обязательств', weight:4 },
+  { label:'NRR > 120%', weight:4 },
+  { label:'Gross margin expanding', weight:4 },
+  { label:'CAC снижается при росте продаж', weight:3 },
+  { label:'Partnership с крупным игроком', weight:4 },
+  { label:'Регуляторный катализатор виден', weight:5 },
+  { label:'TAM expansion событие', weight:4 },
+  { label:'Management с track record', weight:3 },
+  { label:'Micro/small cap (<$500M market cap)', weight:3 },
+  { label:'Низкий аналитический coverage', weight:2 },
+  { label:'Конкуренты в теме уже взлетели', weight:3 },
+  { label:'Unit economics улучшаются', weight:4 }
+];
+
+// ── STATE ─────────────────────────────────────
+const checked = {};
+let openTheme = null;
+
+// ── INIT ──────────────────────────────────────
+function init() {
+  buildThemes();
+  buildChecklist();
+}
+
+// ── TABS ──────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── THEMES ────────────────────────────────────
+function buildThemes() {
+  const grid = document.getElementById('themes-grid');
+  grid.innerHTML = THEMES.map(t => {
+    const convGrad = t.conviction >= 80 ? '#3dd68c' : '#f5c842';
+    return `
+    <div class="theme-card" id="card-${t.id}" onclick="toggleTheme('${t.id}')">
+      <div class="card-top">
+        <div class="card-icon-name">
+          <span class="card-icon">${t.icon}</span>
+          <div>
+            <div class="card-name">${t.name}</div>
+            <div class="card-meta">${t.source} · ${t.horizon}</div>
+          </div>
+        </div>
+        <div class="card-right">
+          <div class="stage-badge" style="background:${t.stageColor}15;color:${t.stageColor};border:1px solid ${t.stageColor}30">
+            Ф${t.stage}: ${t.stageLabel}
+          </div>
+          <div class="card-conviction" style="color:${convGrad}">${t.conviction}%</div>
+        </div>
+      </div>
+      <div class="conv-bar">
+        <div class="conv-fill" style="width:${t.conviction}%;background:linear-gradient(90deg,${convGrad},transparent)"></div>
+      </div>
+      <div class="card-desc">${t.desc}</div>
+      <div class="card-detail" id="detail-${t.id}">
+        <div class="detail-row">
+          <div>
+            <div class="detail-col-label" style="color:#f5c842">АРХЕТИП</div>
+            <div class="tags">${t.archetype.map(x=>`<span class="tag" style="background:rgba(245,200,66,.08);color:#f5c842;border:1px solid rgba(245,200,66,.2)">${x}</span>`).join('')}</div>
+          </div>
+          <div>
+            <div class="detail-col-label" style="color:#3dd68c">ВТОРОЙ ПОРЯДОК</div>
+            <div class="tags">${t.secondOrder.map(x=>`<span class="tag" style="background:rgba(61,214,140,.08);color:#3dd68c;border:1px solid rgba(61,214,140,.2)">${x}</span>`).join('')}</div>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div class="detail-col-label" style="color:#f26c6c">SHORTS</div>
+          <div class="tags">${t.shorts.map(x=>`<span class="tag" style="background:rgba(242,108,108,.08);color:#f26c6c;border:1px solid rgba(242,108,108,.2)">${x}</span>`).join('')}</div>
+        </div>
+        <div class="signals-list">
+          <div class="detail-col-label" style="color:#a78bfa;margin-bottom:4px">РАННИЕ СИГНАЛЫ</div>
+          ${t.signals.map(s=>`<div class="signal-item"><span class="signal-bullet">›</span>${s}</div>`).join('')}
+        </div>
+        <div class="polymath-box">
+          <div class="polymath-box-label">POLYMATH ANGLE</div>
+          <div class="polymath-box-text">${t.polymathAngle}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleTheme(id) {
+  const card = document.getElementById('card-' + id);
+  const detail = document.getElementById('detail-' + id);
+  if (openTheme && openTheme !== id) {
+    document.getElementById('card-' + openTheme).classList.remove('open');
+  }
+  const isOpen = card.classList.toggle('open');
+  openTheme = isOpen ? id : null;
+}
+
+// ── CHECKLIST ─────────────────────────────────
+function buildChecklist() {
+  const box = document.getElementById('checklist-box');
+  box.innerHTML = SIGNALS.map((s, i) => `
+    <div class="check-item" id="ci-${i}" onclick="toggleCheck(${i})">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <span class="check-label">${s.label}</span>
+      <div class="weight-dots">
+        ${Array.from({length:5}).map((_,j)=>`<div class="wdot ${j<s.weight?'on':''}"></div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function toggleCheck(i) {
+  checked[i] = !checked[i];
+  const el = document.getElementById('ci-' + i);
+  el.classList.toggle('checked', !!checked[i]);
+}
+
+function calcScore() {
+  let total = 0, max = 0;
+  SIGNALS.forEach((s,i) => { max += s.weight; if(checked[i]) total += s.weight; });
+  const pct = Math.round((total/max)*100);
+  document.getElementById('score-placeholder').style.display = 'none';
+  const r = document.getElementById('score-result');
+  r.style.display = 'block';
+  const color = pct>=70?'#3dd68c':pct>=45?'#f5c842':'#f26c6c';
+  const label = pct>=70?'Strong Inflection Setup 🔥':pct>=45?'Watch List — Signal Building':'Недостаточно сигналов';
+  const text = pct>=70?'Сильный сигнал. Компания демонстрирует множество признаков приближающегося inflection point. Время для детального изучения тезиса.':
+    pct>=45?'Есть интересные сигналы, но картина неполная. Добавь в watch list и продолжай мониторинг.':
+    'Сигналов пока недостаточно. Либо слишком рано, либо это не inflection story.';
+  document.getElementById('score-number').textContent = pct;
+  document.getElementById('score-number').style.color = color;
+  document.getElementById('score-label').textContent = label;
+  document.getElementById('score-label').style.color = color;
+  const tk = document.getElementById('ticker-input').value;
+  const tickerEl = document.getElementById('score-ticker');
+  tickerEl.textContent = tk || '';
+  document.getElementById('score-fill').style.width = pct + '%';
+  document.getElementById('score-fill').style.background = `linear-gradient(90deg,${color},${color}66)`;
+  document.getElementById('score-text').textContent = text;
+}
+
+function resetScore() {
+  SIGNALS.forEach((_,i)=>{ checked[i]=false; const el=document.getElementById('ci-'+i); if(el) el.classList.remove('checked'); });
+  document.getElementById('score-placeholder').style.display='block';
+  document.getElementById('score-result').style.display='none';
+  document.getElementById('ticker-input').value='';
+}
+
+// ── GENERATOR ─────────────────────────────────
+function generateThesis() {
+  const vals = Array.from({length:7}, (_,i)=>(document.getElementById('q'+i).value||'').trim());
+  const filled = vals.filter(v=>v.length>2);
+  if(filled.length < 2) { alert('Ответь хотя бы на 2–3 вопроса'); return; }
+
+  document.getElementById('thesis-empty').style.display='none';
+  const box = document.getElementById('thesis-box');
+  box.classList.add('visible');
+
+  document.getElementById('thesis-theme').textContent = vals[0] || 'Новый структурный сдвиг';
+
+  const rows = [
+    { label:'АРХЕТИПИЧЕСКИЙ БЕНЕФИЦИАР', val:vals[1], color:'#f5c842' },
+    { label:'ВТОРОЙ ПОРЯДОК (ГЛАВНАЯ СТАВКА)', val:vals[2], color:'#3dd68c' },
+    { label:'ЧТО ШОРТИТЬ', val:vals[3], color:'#f26c6c' },
+    { label:'КАТАЛИЗАТОР ДЛЯ CONSENSUS', val:vals[4], color:'#a78bfa' },
+    { label:'ПОЛИТИЧЕСКИЙ / ФИСКАЛЬНЫЙ TAILWIND', val:vals[5], color:'rgba(245,200,66,.6)' },
+    { label:'ФИЗИЧЕСКИЕ ПОТРЕБНОСТИ ТЕМЫ', val:vals[6], color:'#fb923c' },
+  ].filter(r=>r.val);
+
+  document.getElementById('thesis-rows').innerHTML = rows.map(r=>`
+    <div class="thesis-row" style="background:${r.color}08;border-left-color:${r.color}">
+      <div class="thesis-row-label" style="color:${r.color}">${r.label}</div>
+      <div class="thesis-row-value">${r.val}</div>
+    </div>`).join('');
+
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ── BOOT ─────────────────────────────────────
+init();
+</script>
+</body>
+</html>
